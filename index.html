@@ -98,7 +98,10 @@
     border-radius:inherit; z-index:0; }
   .filmstrip::after { content:""; position:absolute; inset:0; pointer-events:none;
     background:rgba(11,13,18,.5); }   /* assombri → les ticks ressortent */
-  .fscell { flex:1 1 0; min-width:0; background-repeat:no-repeat; }
+  /* vignette = <img> de la feuille storyboard décalée dans sa cellule (et non une image
+     de fond CSS : son téléchargement s'annule en vidant src, cf. cancelListImages) */
+  .fscell { flex:1 1 0; min-width:0; position:relative; overflow:hidden; }
+  .fscell img { position:absolute; max-width:none; pointer-events:none; user-select:none; }
   .tlcursor { position:absolute; top:0; bottom:0; width:1px; margin-left:-.5px;
     background:rgba(255,255,255,.7); pointer-events:none; display:none; z-index:3; }
   /* tête de lecture : position de lecture en cours sur la VOD jouée */
@@ -208,12 +211,74 @@
   #sbprev .sbctx .cur { color:var(--text); border-left:2px solid var(--accent); padding-left:6px;
     -webkit-line-clamp:3; }
   #sbprev .sbhint { margin-top:5px; font-size:10px; color:var(--muted); opacity:.75; }
-  .pager { display:flex; gap:10px; align-items:center; justify-content:center; padding:12px 0 4px; }
+  .pager { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center;
+    padding:12px 0 4px; }
   .pager button { background:var(--panel2); border:1px solid var(--line); color:var(--text);
     border-radius:8px; padding:7px 14px; font:inherit; font-size:13px; cursor:pointer; }
   .pager button:hover:not(:disabled) { border-color:var(--accent); }
   .pager button:disabled { opacity:.4; cursor:default; }
   .pager .pind { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+  .pager .pinput { width:3.2em; margin:0 2px; text-align:center; background:var(--bg);
+    border:1px solid var(--line); color:var(--text); border-radius:6px; padding:3px 4px;
+    font:inherit; font-size:13px; font-variant-numeric:tabular-nums; }
+  .pager .pinput:focus { outline:none; border-color:var(--accent); }
+  /* filtre par date : bouton du pager, rappel dans l'en-tête, calendrier des streams */
+  .pager .pdate { background:var(--panel2); border:1px solid var(--line); color:var(--muted);
+    border-radius:8px; padding:6px 11px; font:inherit; font-size:12px; cursor:pointer;
+    white-space:nowrap; }
+  .pager .pdate:hover { border-color:var(--accent); color:var(--text); }
+  .pager .pdate.on { background:var(--accent); border-color:var(--accent); color:#0b0d12;
+    font-weight:650; }
+  .datechip { display:inline-flex; align-items:center; border-radius:999px; overflow:hidden;
+    background:var(--accent); }
+  .datechip button { background:none; border:0; color:#0b0d12; font:inherit; font-size:12px;
+    font-weight:650; padding:3px 4px 3px 10px; cursor:pointer; white-space:nowrap; }
+  .datechip button + button { padding:3px 9px 3px 4px; }
+  .calpop { position:absolute; z-index:60; width:300px; background:var(--panel);
+    border:1px solid var(--line); border-radius:12px; box-shadow:0 16px 40px -8px #000;
+    padding:10px; font-size:13px; }
+  .calhead { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .calhead .ct { flex:1; text-align:center; font-weight:650; background:none; border:0;
+    color:var(--text); font:inherit; font-weight:650; cursor:pointer; border-radius:7px;
+    padding:3px 0; }
+  .calhead .ct:hover { background:var(--panel2); }
+  /* vue « mois » : un clic sur le titre liste les mois par année, avec leur nb de streams */
+  .calyears { max-height:300px; overflow-y:auto; }
+  .calyear { color:var(--muted); font-size:11px; font-weight:650; margin:6px 2px 3px; }
+  .calmonths { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
+  .cmon { border:0; background:var(--panel2); color:var(--muted); font:inherit; font-size:12px;
+    border-radius:7px; padding:5px 0; cursor:pointer; line-height:1.25; }
+  .cmon b { display:block; font-size:11px; font-weight:400; color:var(--muted); }
+  .cmon.has { color:var(--text); font-weight:650; }
+  .cmon.has b { color:var(--accent); }
+  .cmon.sel { background:#3a1f29; }
+  .cmon.cur { box-shadow:inset 0 0 0 1px var(--accent); }
+  .cmon:hover:not(:disabled) { box-shadow:inset 0 0 0 1px var(--accent); }
+  .cmon:disabled { opacity:.3; cursor:default; }
+  .calnav { background:var(--panel2); border:1px solid var(--line); color:var(--text);
+    border-radius:7px; width:28px; height:26px; cursor:pointer; font:inherit; }
+  .calnav:disabled { opacity:.35; cursor:default; }
+  .calgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+  .calgrid .wd { text-align:center; color:var(--muted); font-size:11px; padding:2px 0; }
+  .cday { position:relative; border:0; background:none; color:#5d6575; font:inherit;
+    font-size:12px; height:32px; border-radius:7px; cursor:pointer;
+    font-variant-numeric:tabular-nums; }
+  .cday:hover { outline:1px solid var(--accent); outline-offset:-1px; }
+  .cday.has { color:var(--text); font-weight:650; }
+  .cday.has::after { content:""; position:absolute; left:50%; bottom:4px; width:5px; height:5px;
+    margin-left:-2.5px; border-radius:50%; background:var(--accent); }
+  .cday.today { box-shadow:inset 0 0 0 1px var(--line); }
+  .cday.in { background:#3a1f29; color:var(--text); }
+  .cday.end { background:var(--accent); color:#0b0d12; }
+  .cday.end::after { background:#0b0d12; }
+  .calpre { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+  .calpre button, .calfoot button { background:var(--panel2); border:1px solid var(--line);
+    color:var(--text); border-radius:999px; padding:3px 9px; font:inherit; font-size:12px;
+    cursor:pointer; }
+  .calpre button:hover, .calfoot button:hover { border-color:var(--accent); }
+  .calfoot { display:flex; align-items:center; gap:6px; margin-top:8px; padding-top:8px;
+    border-top:1px solid var(--line); }
+  .calfoot .cinfo { flex:1; color:var(--muted); font-size:12px; }
   .empty { color:var(--muted); padding:48px; text-align:center; }
   .tloadtxt { color:var(--text); font-size:14px; margin-bottom:10px; }
   .tloadbar { height:8px; border-radius:6px; background:var(--panel2); border:1px solid var(--line);
@@ -242,6 +307,10 @@
 <header>
   <h1>🐲💛 SillyDwagonDetector</h1>
   <span class="meta" id="summary">Loading…</span>
+  <span class="datechip" id="dateChip" style="display:none">
+    <button id="dateChipOpen" title="Date filter: open the calendar"></button>
+    <button id="dateChipClear" title="Clear the date filter">✕</button>
+  </span>
   <span class="ctl" id="detFilters"></span>
   <span class="spacer"></span>
   <span class="tgload" id="tgload" style="display:none" title="All transcripts load in the background for search">
@@ -260,6 +329,7 @@
   </span>
 </header>
 <div id="sbprev"><div class="sbimg"></div><div class="sbcap"></div></div>
+<div id="calPop" class="calpop" style="display:none"></div>
 <div class="filenote" id="fileNote" style="display:none">
   ⚠️ Opened as a local file — the player and data loading need http. Use the GitHub Pages URL
   or run <code>python -m http.server</code> in this folder.
@@ -337,6 +407,7 @@ let tFollowIdx=-1;               // dernière ligne calée sur la lecture
 let tWholeWord=false;            // recherche transcript : mot entier (\b…\b)
 let kWholeWord=false;            // recherche globale : mot entier (\b…\b)
 let page=0;               // page courante (pagination des VOD)
+let shownKey="";          // VOD de la page affichée (détecte un vrai changement de page)
 let pageBeforeFocus=0;    // page à restaurer quand on dé-pin une VOD
 let anchorVods=null;      // ids des VOD visibles avant un re-rendu → garder sa place
 let vodOrder="newest";    // ordre des VOD : "newest" (récent→ancien) ou "oldest"
@@ -700,9 +771,9 @@ function sbTileStyle(sb, t, elW, elH){
   const row=Math.floor(tile/sb.cols), col=tile%sb.cols;
   const scale=Math.max(elW/sb.tw, elH/sb.th);        // "cover" (remplit la cellule)
   const offX=(sb.tw*scale-elW)/2, offY=(sb.th*scale-elH)/2;
-  return { url:sb.tpl.replace("{i}",frag),
-    size:(sb.cols*sb.tw*scale)+"px "+(sb.rows*sb.th*scale)+"px",
-    pos:"-"+(col*sb.tw*scale+offX)+"px -"+(row*sb.th*scale+offY)+"px" }; }
+  // Feuille entière à l'échelle (w×h), décalée de (x,y) pour montrer la bonne tuile.
+  return { url:sb.tpl.replace("{i}",frag), w:sb.cols*sb.tw*scale, h:sb.rows*sb.th*scale,
+    x:col*sb.tw*scale+offX, y:row*sb.th*scale+offY }; }
 
 // Construit les cellules d'une pellicule (appelé quand elle entre dans le viewport).
 // La pellicule couvre la fenêtre temporelle [_t0,_t1) de sa rangée.
@@ -718,9 +789,10 @@ function buildFilmstrip(el){
   for(let i=0;i<N;i++){
     const t=t0+((i+0.5)/N)*span, s=sbTileStyle(sb,t,slotW,H);
     const c=document.createElement("div"); c.className="fscell";
-    if(s){ const safe=s.url.replace(/[\\'"\r\n]/g,ch=>"\\"+ch);
-      c.style.backgroundImage="url('"+safe+"')";
-      c.style.backgroundSize=s.size; c.style.backgroundPosition=s.pos; }
+    if(s){ const im=document.createElement("img"); im.alt=""; im.decoding="async"; im.draggable=false;
+      im.style.width=s.w+"px"; im.style.height=s.h+"px";
+      im.style.left=(-s.x)+"px"; im.style.top=(-s.y)+"px";
+      im.src=s.url; c.appendChild(im); }
     frag.appendChild(c);
   }
   el.appendChild(frag); return true;
@@ -919,7 +991,9 @@ function render(){
   const q=document.getElementById("filter").value.trim().toLowerCase();
   const kw=kwVal();
   document.getElementById("kw").classList.toggle("bad", !!kw && !reValid(kw,kWholeWord));
-  const list=document.getElementById("list"); list.innerHTML=""; flat=[]; cur=-1;
+  const list=document.getElementById("list");
+  const loading=[...list.querySelectorAll("img")].filter(im=>!im.complete);   // cf. plus bas
+  list.innerHTML=""; flat=[]; cur=-1;
   if(fsObserver) fsObserver.disconnect();   // les anciennes pellicules sont jetées
 
   // Ordre des VOD (DATA.vods est récent→ancien ; on inverse si "oldest").
@@ -931,6 +1005,7 @@ function render(){
   const hitsOf=new Map();   // résultats de recherche par VOD, calculés une seule fois
   const visible=ordered.filter(v=>{
     if(focusVod && v.vod_id!==focusVod) return false;
+    if(!inDates(v)) return false;
     if(q && !(v.title||"").toLowerCase().includes(q)) return false;
     if(noFilter){ nE+=v.items.length; return true; }   // toutes les VOD (index)
     const shown=shownOf(v), sres=searchHits(v.vod_id,kw,kWholeWord);
@@ -952,7 +1027,15 @@ function render(){
   }
   if(page>=pages) page=pages-1; if(page<0) page=0;
 
-  visible.slice(page*pageSize,(page+1)*pageSize).forEach(v=>{
+  const pageV=visible.slice(page*pageSize,(page+1)*pageSize);
+  // Autre page affichée : ses images encore en cours de téléchargement sont annulées
+  // (sinon elles continuent et ralentissent la nouvelle page). Pas pour un simple
+  // re-rendu des mêmes VOD (redimensionnement, filtre) : elles serviront encore.
+  const key=pageV.map(v=>v.vod_id).join(",");
+  if(key!==shownKey) cancelImages(loading);
+  shownKey=key;
+
+  pageV.forEach(v=>{
     const items=shownOf(v);                       // moments du filtre actif (ticks)
     const sres = hitsOf.get(v.vod_id) || [];
     const g=document.createElement("div"); g.className="group"; g.dataset.vod=v.vod_id;
@@ -1041,29 +1124,237 @@ function render(){
 
   if(!nV){
     if(kw && searchLoading()) list.innerHTML='<div class="empty" id="loadMsg">'+loadBarHTML()+'</div>';
-    else list.innerHTML='<div class="empty">No results match the current filters.</div>'; }
+    else list.innerHTML='<div class="empty">'+(dateActive()
+      ? "No VOD in this date range (with the current filters)."
+      : "No results match the current filters.")+'</div>'; }
   document.getElementById("summary").textContent=
     (focusVod?"📌 ":"")+`${nV} VOD${nV>1?"s":""} · ${nE} moments`+(kw?` · ${kwScope==="c"?"💬":"🔎"} ${nS}`:"");
+  syncDateChip();
   document.getElementById("counter").textContent="— / "+flat.length;
   document.getElementById("prevBtn").disabled=true; document.getElementById("nextBtn").disabled=flat.length===0;
-  renderPager(pages);
+  renderPager(pages, pageV);
 
   // Post-rendu : réapplique la sélection si un re-rendu (ex. redimensionnement) a effacé cur.
   if(cur<0 && selKey){ const i=flat.findIndex(m=>(m.vod+"@"+m.t+"@"+m.type)===selKey);
     if(i>=0) reselectSoft(i); }
 }
 
-// Pagination : barre Préc / Page X/Y / Suiv (cachée s'il n'y a qu'une page).
-function renderPager(pages){
+// Annule le téléchargement d'images d'une page quittée : sans src, l'image ne retient
+// plus sa requête et le navigateur l'abandonne. Celles déjà chargées restent dans son
+// cache : revenir sur la page les réaffiche aussitôt, les autres sont redemandées.
+function cancelImages(imgs){ imgs.forEach(im=>im.removeAttribute("src")); }
+
+// Plage de dates AAAA-MM-JJ lisible (« 22 Jul – 3 Aug 2026 »).
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_LONG=["January","February","March","April","May","June","July","August",
+  "September","October","November","December"];
+function fmtRange(lo, hi){
+  if(!lo) return "";
+  const f=s=>{ const [y,m,dd]=s.split("-"); return {y, t:(+dd)+" "+MONTHS[+m-1]}; };
+  const a=f(lo), b=f(hi||lo);
+  if(lo===(hi||lo)) return a.t+" "+a.y;
+  return a.y===b.y ? a.t+" – "+b.t+" "+b.y : a.t+" "+a.y+" – "+b.t+" "+b.y;
+}
+// Plage de dates des VOD d'une page, du plus ancien au plus récent.
+function pageDates(vods){
+  const d=vods.map(v=>v.date).filter(Boolean).sort();
+  return d.length ? fmtRange(d[0], d[d.length-1]) : "";
+}
+
+// --- Filtre par date : calendrier où les jours de stream sont marqués ---
+// Un 1er clic sur un jour filtre ce jour-là ; un 2e clic fixe l'autre borne (plage) ;
+// le clic suivant recommence une nouvelle plage. Le filtre s'ajoute aux autres.
+let dateFrom=null, dateTo=null;   // plage filtrée (AAAA-MM-JJ, bornes incluses) ; null = aucune
+let calPick=null;                 // 1re borne cliquée, en attente de la 2e
+let calMonth=null;                // mois affiché ("AAAA-MM")
+let calView="days";               // "days" (jours du mois) ou "months" (choix rapide du mois)
+let calAnchor=null;               // bouton qui a ouvert le calendrier
+let streamDays=null;              // {AAAA-MM-JJ: [titres des streams]}, construit une fois
+function dateActive(){ return !!dateFrom; }
+function inDates(v){
+  if(!dateFrom) return true;
+  const d=v.date||""; return !!d && d>=dateFrom && d<=dateTo;
+}
+function dayMap(){
+  if(!streamDays){ streamDays={};
+    DATA.vods.forEach(v=>{ if(v.date) (streamDays[v.date]=streamDays[v.date]||[]).push(v.title||v.vod_id); }); }
+  return streamDays;
+}
+function isoDay(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"
+  +String(d.getDate()).padStart(2,"0"); }
+function setDates(a, b){
+  if(a && b && a>b) [a,b]=[b,a];
+  // Choisir des dates = vouloir voir d'autres VOD : une VOD épinglée (📌) est
+  // libérée, sinon le filtre ne montrerait qu'elle (ou rien). Effacer ne touche à rien.
+  if(a) focusVod=null;
+  dateFrom=a||null; dateTo=a ? (b||a) : null;
+  page=0; render(); renderCal(); placeCal();   // la liste a changé : le bouton a pu bouger
+}
+function syncDateChip(){
+  const chip=document.getElementById("dateChip");
+  chip.style.display=dateActive() ? "" : "none";
+  document.getElementById("dateChipOpen").textContent="📅 "+fmtRange(dateFrom, dateTo);
+}
+function calOpen(){ return document.getElementById("calPop").style.display!=="none"; }
+function closeCal(){ document.getElementById("calPop").style.display="none"; calPick=null; calAnchor=null; }
+function openCal(anchor){
+  if(calOpen() && calAnchor===anchor){ closeCal(); return; }
+  if(!DATA) return;
+  calAnchor=anchor; calPick=null; calView="days";
+  const keys=Object.keys(dayMap()).sort();
+  // Mois affiché : début du filtre, sinon VOD en haut de la liste, sinon le dernier mois.
+  const g=document.querySelector("#list .group"),
+        gv=g && DATA.vods.find(v=>v.vod_id===g.dataset.vod);
+  calMonth=(dateFrom || (gv&&gv.date) || keys[keys.length-1] || isoDay(new Date())).slice(0,7);
+  const pop=document.getElementById("calPop"); pop.style.display="block";
+  renderCal(); placeCal();
+  pop.scrollIntoView({block:"nearest"});   // petit écran : défile juste ce qu'il faut
+}
+// Au-dessus du bouton s'il y a la place (le pager est en bas de page), sinon dessous.
+function placeCal(){
+  const pop=document.getElementById("calPop"); if(!calAnchor||!calOpen()) return;
+  const r=calAnchor.getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight;
+  const top = r.top>h+12 ? r.top-h-8 : r.bottom+8;
+  const left=Math.max(8, Math.min(r.left+r.width/2-w/2, innerWidth-w-8));
+  pop.style.top=Math.floor(top+scrollY)+"px"; pop.style.left=Math.round(left+scrollX)+"px";
+}
+function renderCal(){
+  if(!calOpen()) return;
+  const pop=document.getElementById("calPop"), days=dayMap(), keys=Object.keys(days).sort();
+  const minM=(keys[0]||calMonth).slice(0,7), maxM=(keys[keys.length-1]||calMonth).slice(0,7);
+  const [y,m]=calMonth.split("-").map(Number);
+  if(calView==="months"){ pop.innerHTML=calMonthsHTML(days, minM, maxM); return; }
+  const nd=new Date(y,m,0).getDate(), lead=(new Date(y,m-1,1).getDay()+6)%7;   // lundi d'abord
+  const lo=calPick||dateFrom, hi=calPick||dateTo, today=isoDay(new Date());
+  let h='<div class="calhead"><button class="calnav" data-nav="-1" title="Previous month"'
+    +(calMonth<=minM?" disabled":"")+'>‹</button><button class="ct" data-view="months" '
+    +'title="Pick a month">'+MONTHS_LONG[m-1]+" "+y+' ▾</button>'
+    +'<button class="calnav" data-nav="1" title="Next month"'
+    +(calMonth>=maxM?" disabled":"")+'>›</button></div><div class="calgrid">'
+    +["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>'<span class="wd">'+d+'</span>').join("");
+  for(let i=0;i<lead;i++) h+="<span></span>";
+  for(let d=1; d<=nd; d++){
+    const k=calMonth+"-"+String(d).padStart(2,"0"), t=days[k], cls=["cday"];
+    if(t) cls.push("has");
+    if(lo && k>=lo && k<=hi) cls.push(k===lo||k===hi ? "end" : "in");
+    if(k===today) cls.push("today");
+    h+='<button class="'+cls.join(" ")+'" data-d="'+k+'" title="'
+      +esc(t ? t.join("\n") : "No stream")+'">'+d+'</button>';
+  }
+  h+='</div><div class="calpre">'
+    +[["7d","Last 7 days"],["30d","Last 30 days"],["month","This month"],["prev","Last month"],
+      ["year","This year"]].map(([k,l])=>'<button data-pre="'+k+'">'+l+'</button>').join("")
+    +'</div>';
+  const n=DATA.vods.filter(inDates).length;
+  const info = calPick ? "Click another day for a range"
+             : dateActive() ? n+" VOD"+(n>1?"s":"")+" · "+fmtRange(dateFrom,dateTo)
+             : "Click a stream day (dot), then another for a range";
+  h+='<div class="calfoot"><span class="cinfo">'+esc(info)+'</span>'
+    +(dateActive()?'<button data-act="clear">Clear</button>':"")
+    +'<button data-act="done">Done</button></div>';
+  pop.innerHTML=h;
+}
+// Vue « mois » : années de la plus récente à la plus ancienne, nb de streams par mois ;
+// hors des données = grisé, mois affiché encadré, mois couverts par le filtre teintés.
+function calMonthsHTML(days, minM, maxM){
+  const per={}; Object.keys(days).forEach(k=>{ const mm=k.slice(0,7); per[mm]=(per[mm]||0)+days[k].length; });
+  const y0=+minM.slice(0,4), y1=+maxM.slice(0,4);
+  let h='<div class="calhead"><button class="ct" data-view="days" title="Back to the days">'
+    +MONTHS_LONG[+calMonth.slice(5)-1]+" "+calMonth.slice(0,4)+' ▴</button></div><div class="calyears">';
+  for(let y=y1; y>=y0; y--){
+    h+='<div class="calyear">'+y+'</div><div class="calmonths">';
+    for(let i=1;i<=12;i++){
+      const k=y+"-"+String(i).padStart(2,"0"), n=per[k]||0, cls=["cmon"];
+      if(n) cls.push("has");
+      if(k===calMonth) cls.push("cur");
+      if(dateFrom && k>=dateFrom.slice(0,7) && k<=dateTo.slice(0,7)) cls.push("sel");
+      const off=k<minM||k>maxM;
+      h+='<button class="'+cls.join(" ")+'" data-month="'+k+'"'+(off?" disabled":"")
+        +' title="'+(n?n+" stream"+(n>1?"s":""):"No stream")+'">'+MONTHS[i-1]
+        +'<b>'+(off?"&nbsp;":n)+'</b></button>';
+    }
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function calPreset(k){
+  const now=new Date(), d=n=>{ const x=new Date(now); x.setDate(x.getDate()-n); return isoDay(x); };
+  const ym=(yy,mm)=>{ const a=new Date(yy,mm,1), b=new Date(yy,mm+1,0); return [isoDay(a), isoDay(b)]; };
+  let r;
+  if(k==="7d") r=[d(6), d(0)];
+  else if(k==="30d") r=[d(29), d(0)];
+  else if(k==="month") r=ym(now.getFullYear(), now.getMonth());
+  else if(k==="prev") r=ym(now.getFullYear(), now.getMonth()-1);
+  else r=[now.getFullYear()+"-01-01", now.getFullYear()+"-12-31"];
+  calPick=null; calMonth=r[1].slice(0,7); setDates(r[0], r[1]);
+}
+(()=>{ const pop=document.getElementById("calPop");
+  pop.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.nav){ const [y,m]=calMonth.split("-").map(Number), x=new Date(y, m-1+(+b.dataset.nav), 1);
+      calMonth=isoDay(x).slice(0,7); renderCal(); placeCal(); }
+    else if(b.dataset.view){ calView=b.dataset.view; renderCal(); placeCal();
+      pop.scrollIntoView({block:"nearest"});
+      const c=pop.querySelector(".cmon.cur"); if(c) c.scrollIntoView({block:"nearest"}); }
+    else if(b.dataset.month){ calMonth=b.dataset.month; calView="days"; renderCal(); placeCal();
+      pop.scrollIntoView({block:"nearest"}); }
+    else if(b.dataset.d){ const k=b.dataset.d;
+      if(!calPick){ calPick=k; setDates(k, k); }          // 1re borne : ce jour seul
+      else { const a=calPick; calPick=null; setDates(a, k); } }
+    else if(b.dataset.pre) calPreset(b.dataset.pre);
+    else if(b.dataset.act==="clear"){ calPick=null; setDates(null); }
+    else if(b.dataset.act==="done") closeCal(); });
+  // En choisissant la 2e borne : aperçu de la plage au survol.
+  pop.addEventListener("mouseover",e=>{ const b=e.target.closest(".cday"); if(!b||!calPick) return;
+    const [a,z]=[calPick, b.dataset.d].sort();
+    pop.querySelectorAll(".cday").forEach(c=>{ const k=c.dataset.d;
+      c.classList.toggle("end", k===a||k===z); c.classList.toggle("in", k>a&&k<z); }); });
+  // Clic ailleurs : fermeture (sauf sur le bouton qui l'a ouvert, qui bascule lui-même).
+  document.addEventListener("mousedown",e=>{
+    if(calOpen() && !pop.contains(e.target) && !(calAnchor && calAnchor.contains(e.target))) closeCal(); });
+  // Redimensionnement (dont la barre d'adresse mobile qui se masque au défilement) : on
+  // replace le calendrier après le re-rendu de la liste (différé de 150 ms) au lieu de le fermer.
+  window.addEventListener("resize",debounce(()=>{ if(calOpen()) placeCal(); },250));
+  document.getElementById("dateChipOpen").onclick=function(){ openCal(this); };
+  document.getElementById("dateChipClear").onclick=()=>{ closeCal(); setDates(null); };
+})();
+
+// Pagination : Préc / Page [N] / total + bouton date / Suiv. Le numéro se tape : Entrée
+// (ou sortie du champ) saute à cette page. Une seule page : barre cachée, sauf si un
+// filtre de date est actif (son bouton doit rester accessible pour le changer).
+function renderPager(pages, pageV){
   const el=document.getElementById("pager");
-  if(pages<=1){ el.innerHTML=""; el.style.display="none"; return; }
+  // VOD épinglée : barre toujours cachée (focusRowCount remplit la hauteur sans elle) ;
+  // le rappel 📅 de l'en-tête reste là pour changer les dates.
+  if(pages<=1 && (!dateActive() || focusVod)){ el.innerHTML=""; el.style.display="none"; return; }
   el.style.display="flex"; el.innerHTML="";
+  const goTo=p=>{ if(p!==page){ page=p; render(); window.scrollTo({top:0,behavior:"smooth"}); } };
   const prev=document.createElement("button"); prev.textContent="◀ Prev"; prev.disabled=page<=0;
-  prev.onclick=()=>{ if(page>0){ page--; render(); window.scrollTo({top:0,behavior:"smooth"}); } };
-  const ind=document.createElement("span"); ind.className="pind"; ind.textContent="Page "+(page+1)+" / "+pages;
+  prev.onclick=()=>{ if(page>0) goTo(page-1); };
+  const ind=document.createElement("span"); ind.className="pind";
+  const inp=document.createElement("input"); inp.className="pinput"; inp.type="text";
+  inp.inputMode="numeric"; inp.value=page+1; inp.setAttribute("aria-label","Page number");
+  inp.title="Type a page number, then Enter";
+  const jump=()=>{ const n=parseInt(inp.value,10);
+    if(!(n>=1)){ inp.value=page+1; return; }       // saisie invalide → numéro actuel
+    inp.value=Math.min(n,pages); goTo(Math.min(n,pages)-1); };
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); jump(); }
+    else if(e.key==="Escape"){ inp.value=page+1; inp.blur(); } });
+  inp.addEventListener("blur",jump);
+  inp.addEventListener("focus",()=>inp.select());
+  ind.append("Page ", inp, " / "+pages);
+  // Bouton date : dates de la page affichée, ou le filtre actif (surligné) → calendrier.
+  const db=document.createElement("button"); db.className="pdate"+(dateActive()?" on":"");
+  db.textContent="📅 "+(dateActive() ? fmtRange(dateFrom,dateTo) : (pageDates(pageV||[])||"Dates"));
+  db.title="Filter by date: calendar of the stream days";
+  db.onclick=()=>openCal(db);
+  // Le pager est reconstruit à chaque rendu : le calendrier ouvert suit le nouveau bouton.
+  if(calAnchor && calAnchor.classList.contains("pdate")) calAnchor=db;
   const next=document.createElement("button"); next.textContent="Next ▶"; next.disabled=page>=pages-1;
-  next.onclick=()=>{ if(page<pages-1){ page++; render(); window.scrollTo({top:0,behavior:"smooth"}); } };
-  el.appendChild(prev); el.appendChild(ind); el.appendChild(next);
+  next.onclick=()=>{ if(page<pages-1) goTo(page+1); };
+  if(pages>1) el.append(prev, ind);
+  el.append(db);
+  if(pages>1) el.append(next);
 }
 // Nouvelle vue (recherche/ordre) : on repart page 1.
 function reRender(){ page=0; render(); }
@@ -1162,7 +1453,7 @@ window.addEventListener("resize",debounce(()=>{
   if(transcriptOpen()) positionTranscript(); render();   // rangées focus + pellicule à la nouvelle taille
 },150));
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){ if(transcriptOpen()) closeTranscript(); return; }
+  if(e.key==="Escape"){ if(calOpen()) closeCal(); else if(transcriptOpen()) closeTranscript(); return; }
   if(transcriptOpen()) return;   // modale ouverte : pas de navigation ←/→
   if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if(e.key==="ArrowRight"){ e.preventDefault(); select(cur<0?0:cur+1); }
